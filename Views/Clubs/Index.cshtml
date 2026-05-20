@@ -1,0 +1,104 @@
+@model IEnumerable<ClubIndexViewModel>
+
+@{
+    ViewData["Title"] = "Clubs";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Organisation</p>
+        <h2>Clubs</h2>
+        <p class="page-description">Suivez les membres, ressources et finances de chaque club.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i>
+            Ajouter club
+        </a>
+    </div>
+</section>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Liste des clubs</h3>
+            <p>@Model.Count() club(s)</p>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Description</th>
+                        <th>Membres actifs</th>
+                        <th>Chiffre d'affaires</th>
+                        <th>Impayés</th>
+                        <th>Ressources</th>
+                        <th>Statut</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var club = item.Club;
+                        <tr>
+                            <td>
+                                <span class="badge" style="background-color: @club.Couleur; color: #fff;">@club.Nom</span>
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(club.Description) ? "-" : club.Description)</td>
+                            <td class="fw-semibold">@item.MembresActifs</td>
+                            <td class="fw-semibold">@item.ChiffreAffaires.ToString("N2") TND</td>
+                            <td>
+                                <span class="badge @(item.Impayes > 0 ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success")">@item.Impayes</span>
+                            </td>
+                            <td>@item.RessourcesCount</td>
+                            <td>
+                                @if (club.Actif)
+                                {
+                                    <span class="badge bg-success-subtle text-success">Actif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">Inactif</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="table-actions justify-content-end">
+                                    <a asp-action="Details" asp-route-id="@club.ClubId" class="btn btn-sm btn-outline-primary" title="Détails">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@club.ClubId" class="btn btn-sm btn-outline-secondary" title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a asp-action="Statistiques" asp-route-id="@club.ClubId" class="btn btn-sm btn-outline-info" title="Statistiques">
+                                        <i class="bi bi-bar-chart"></i>
+                                    </a>
+                                    @if (club.Actif)
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@club.ClubId" method="post" data-confirm="Désactiver ce club ?">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Désactiver">
+                                                <i class="bi bi-pause-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-diagram-3"></i>
+            <p>Aucun club trouvé.</p>
+        </div>
+    }
+</div>

@@ -1,0 +1,63 @@
+@model Club
+
+@{
+    ViewData["Title"] = "Ajouter un club";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Clubs</p>
+        <h2>Ajouter un club</h2>
+        <p class="page-description">Créez un club avec sa couleur d'identification.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<div class="panel form-panel">
+    <form asp-action="Create" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Nom" class="form-label"></label>
+                <input asp-for="Nom" class="form-control" />
+                <span asp-validation-for="Nom" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Couleur" class="form-label"></label>
+                <input asp-for="Couleur" class="form-control form-control-color w-100" type="color" />
+                <span asp-validation-for="Couleur" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <div class="form-check form-switch">
+                    <input asp-for="Actif" class="form-check-input" type="checkbox" />
+                    <label asp-for="Actif" class="form-check-label"></label>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i>
+                Créer
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,0 +1,59 @@
+@model Ressource
+
+@{
+    ViewData["Title"] = "Ajouter une ressource";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Ressources</p>
+        <h2>Ajouter une ressource</h2>
+        <p class="page-description">Ajoutez un matériel ou un équipement disponible au prêt.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<div class="panel form-panel">
+    <form asp-action="Create" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Nom" class="form-label"></label>
+                <input asp-for="Nom" class="form-control" />
+                <span asp-validation-for="Nom" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="ClubId" class="form-label"></label>
+                <select asp-for="ClubId" asp-items="ViewBag.Clubs" class="form-select">
+                    <option value="">Aucun club</option>
+                </select>
+                <span asp-validation-for="ClubId" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i>
+                Créer
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

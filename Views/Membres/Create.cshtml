@@ -1,0 +1,67 @@
+@model Membre
+
+@{
+    ViewData["Title"] = "Ajouter un membre";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Membres</p>
+        <h2>Ajouter un membre</h2>
+        <p class="page-description">Créez une fiche membre complète pour le suivi administratif.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<div class="panel form-panel">
+    <form asp-action="Create" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Prenom" class="form-label"></label>
+                <input asp-for="Prenom" class="form-control" autocomplete="given-name" />
+                <span asp-validation-for="Prenom" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Nom" class="form-label"></label>
+                <input asp-for="Nom" class="form-control" autocomplete="family-name" />
+                <span asp-validation-for="Nom" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" type="email" autocomplete="email" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Telephone" class="form-label"></label>
+                <input asp-for="Telephone" class="form-control" autocomplete="tel" />
+                <span asp-validation-for="Telephone" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DateInscription" class="form-label"></label>
+                <input asp-for="DateInscription" class="form-control" type="date" />
+                <span asp-validation-for="DateInscription" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i>
+                Créer
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

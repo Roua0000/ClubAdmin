@@ -1,0 +1,27 @@
+@model ErrorViewModel
+
+@{
+    ViewData["Title"] = "Erreur";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Incident</p>
+        <h2>Une erreur est survenue</h2>
+        <p class="page-description">La demande n'a pas pu être traitée. Réessayez ou vérifiez les informations saisies.</p>
+    </div>
+</section>
+
+<div class="panel readable-panel">
+    @if (Model.ShowRequestId)
+    {
+        <p class="mb-0">
+            <span class="text-muted">Identifiant de requête :</span>
+            <code>@Model.RequestId</code>
+        </p>
+    }
+    else
+    {
+        <p class="mb-0">Aucun identifiant de requête n'est disponible pour cette erreur.</p>
+    }
+</div>

@@ -1,0 +1,522 @@
+@model DashboardViewModel
+
+@{
+    ViewBag.Title = "Tableau de bord";
+    var clubsStats = ViewBag.ClubsStats as IEnumerable<DashboardClubStatsViewModel> ?? Enumerable.Empty<DashboardClubStatsViewModel>();
+    var totalClubs = ViewBag.TotalClubs is int count ? count : 0;
+    var jsonOptions = new System.Text.Json.JsonSerializerOptions
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+    };
+    var clubsCA = System.Text.Json.JsonSerializer.Serialize(ViewBag.ClubsCA, jsonOptions);
+    var evolutionData = System.Text.Json.JsonSerializer.Serialize(ViewBag.EvolutionMensuelle, jsonOptions);
+    var membresParClub = System.Text.Json.JsonSerializer.Serialize(ViewBag.MembresParClub, jsonOptions);
+    var statutsData = System.Text.Json.JsonSerializer.Serialize(ViewBag.StatutsPaiements, jsonOptions);
+    var caMensuelData = System.Text.Json.JsonSerializer.Serialize(ViewBag.CAMensuelParClub, jsonOptions);
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Sports club</p>
+        <h2>Tableau de bord</h2>
+        <p class="page-description">Vue d'ensemble des membres, paiements et ressources du club.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-controller="Membres" asp-action="Create">
+            <i class="bi bi-person-plus"></i>
+            Nouveau membre
+        </a>
+        <a class="btn btn-outline-primary" asp-controller="Paiements" asp-action="Create">
+            <i class="bi bi-plus-circle"></i>
+            Nouveau paiement
+        </a>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <a class="stat-card stat-primary" asp-controller="Membres" asp-action="Index">
+        <span class="stat-icon"><i class="bi bi-people"></i></span>
+        <span class="stat-label">Membres Actifs</span>
+        <strong>@Model.TotalMembresActifs</strong>
+        <small>@Model.TotalMembresArchives membre(s) archivé(s)</small>
+    </a>
+    <a class="stat-card stat-danger" asp-controller="Paiements" asp-action="Impayes">
+        <span class="stat-icon"><i class="bi bi-exclamation-circle"></i></span>
+        <span class="stat-label">Impayés</span>
+        <strong>@Model.TotalPaiementsImpayes</strong>
+        <small>Paiements à régulariser</small>
+    </a>
+    <a class="stat-card stat-success" asp-controller="Ressources" asp-action="Index">
+        <span class="stat-icon"><i class="bi bi-box-seam"></i></span>
+        <span class="stat-label">Ressources</span>
+        <strong>@Model.TotalRessources</strong>
+        <small>@Model.TotalRessourcesDisponibles disponible(s)</small>
+    </a>
+    <a class="stat-card stat-warning" asp-controller="Ressources" asp-action="Retards">
+        <span class="stat-icon"><i class="bi bi-clock-history"></i></span>
+        <span class="stat-label">Retards</span>
+        <strong>@Model.TotalRessourcesEnRetard</strong>
+        <small>Retours dépassés</small>
+    </a>
+</section>
+
+<section class="panel clubs-dashboard mb-4">
+    <div class="panel-header">
+        <div>
+            <h3>Clubs</h3>
+            <p>@totalClubs club(s) actif(s)</p>
+        </div>
+        <a class="btn btn-sm btn-outline-secondary" asp-controller="Clubs" asp-action="Index">Voir tout</a>
+    </div>
+
+    @if (clubsStats.Any())
+    {
+        <div class="club-card-scroll">
+            @foreach (var club in clubsStats)
+            {
+                <a class="club-dashboard-card" asp-controller="Clubs" asp-action="Details" asp-route-id="@club.ClubId" style="border-left-color: @club.Couleur;">
+                    <span class="club-card-title">@club.Nom</span>
+                    <span class="club-card-metric">
+                        <strong>@club.MembresActifs</strong>
+                        <small>Membres actifs</small>
+                    </span>
+                    <span class="club-card-metric">
+                        <strong>@club.ChiffreAffaires.ToString("N2") TND</strong>
+                        <small>Chiffre d'affaires</small>
+                    </span>
+                    <span class="club-card-footer">
+                        <span><i class="bi bi-exclamation-circle"></i> @club.Impayes impayé(s)</span>
+                        <span><i class="bi bi-box-seam"></i> @club.RessourcesCount</span>
+                    </span>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-diagram-3"></i>
+            <p>Aucun club actif.</p>
+        </div>
+    }
+</section>
+
+<section class="content-grid">
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Derniers membres</h3>
+                <p>Inscriptions récentes des membres actifs.</p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" asp-controller="Membres" asp-action="Index">Voir tout</a>
+        </div>
+
+        @if (Model.DerniersMembres.Any())
+        {
+            <div class="table-responsive">
+                <table class="table admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Prénom</th>
+                            <th>Email</th>
+                            <th>Inscription</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var membre in Model.DerniersMembres)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@membre.Nom</td>
+                                <td>@membre.Prenom</td>
+                                <td><a href="mailto:@membre.Email">@membre.Email</a></td>
+                                <td>@membre.DateInscription.ToString("dd/MM/yyyy")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-people"></i>
+                <p>Aucun membre actif.</p>
+            </div>
+        }
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Derniers impayés</h3>
+                <p>Paiements impayés les plus récents.</p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" asp-controller="Paiements" asp-action="Impayes">Voir tout</a>
+        </div>
+
+        @if (Model.DerniersImpayes.Any())
+        {
+            <div class="table-responsive">
+                <table class="table admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Membre</th>
+                            <th>Montant</th>
+                            <th>Date</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var paiement in Model.DerniersImpayes)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@(paiement.Membre == null ? "Membre supprimé" : $"{paiement.Membre.Prenom} {paiement.Membre.Nom}")</td>
+                                <td>@($"{paiement.Montant:N2} TND")</td>
+                                <td>@paiement.DatePaiement.ToString("dd/MM/yyyy")</td>
+                                <td><span class="badge badge-impaye">Impayé</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-check-circle"></i>
+                <p>Aucun paiement impayé.</p>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- BI ANALYTICS SECTION -->
+<div class="mt-4">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+      <h5 class="fw-bold mb-0">
+        <i class="bi bi-graph-up-arrow text-primary me-2"></i>
+        Analyse & Business Intelligence
+      </h5>
+      <small class="text-muted">Visualisation des performances financières et d'activité</small>
+    </div>
+    <div class="btn-group btn-group-sm" id="periodFilter">
+      <button class="btn btn-primary active" data-months="6">6 mois</button>
+      <button class="btn btn-outline-primary" data-months="3">3 mois</button>
+      <button class="btn btn-outline-primary" data-months="1">1 mois</button>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white border-0 pb-0">
+          <h6 class="fw-semibold mb-0">
+            <i class="bi bi-bar-chart-fill text-primary me-2"></i>
+            Chiffre d'affaires par club (TND)
+          </h6>
+          <small class="text-muted">Comparaison du CA total généré par chaque club</small>
+        </div>
+        <div class="card-body">
+          <canvas id="chartCAParClub" height="280"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white border-0 pb-0">
+          <h6 class="fw-semibold mb-0">
+            <i class="bi bi-people-fill text-success me-2"></i>
+            Membres actifs par club
+          </h6>
+          <small class="text-muted">Répartition des adhérents actifs</small>
+        </div>
+        <div class="card-body d-flex align-items-center justify-content-center">
+          <canvas id="chartMembresParClub" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white border-0 pb-0">
+          <h6 class="fw-semibold mb-0">
+            <i class="bi bi-graph-up text-warning me-2"></i>
+            Évolution mensuelle du CA par club
+          </h6>
+          <small class="text-muted">Courbes d'évolution sur les 6 derniers mois - identifier le club le plus rentable</small>
+        </div>
+        <div class="card-body">
+          <canvas id="chartEvolutionParClub" height="280"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white border-0 pb-0">
+          <h6 class="fw-semibold mb-0">
+            <i class="bi bi-pie-chart-fill text-danger me-2"></i>
+            Répartition des statuts de paiement
+          </h6>
+          <small class="text-muted">Payé / Impayé / Annulé</small>
+        </div>
+        <div class="card-body d-flex align-items-center justify-content-center">
+          <canvas id="chartStatuts" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 pb-0">
+          <h6 class="fw-semibold mb-0">
+            <i class="bi bi-activity text-info me-2"></i>
+            Évolution globale du chiffre d'affaires
+          </h6>
+          <small class="text-muted">Total des paiements encaissés mois par mois</small>
+        </div>
+        <div class="card-body">
+          <canvas id="chartEvolutionGlobale" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const clubsCA = @Html.Raw(clubsCA);
+const evolutionData = @Html.Raw(evolutionData);
+const membresParClub = @Html.Raw(membresParClub);
+const statuts = @Html.Raw(statutsData);
+const caMensuel = @Html.Raw(caMensuelData);
+
+const MONTHS_FR = ['Jan','Fév','Mar','Avr','Mai','Jun',
+                   'Jul','Aoû','Sep','Oct','Nov','Déc'];
+
+function monthLabel(annee, mois) {
+  return MONTHS_FR[mois - 1] + ' ' + annee;
+}
+
+function last6MonthsLabels() {
+  const labels = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    labels.push(MONTHS_FR[d.getMonth()] + ' ' + d.getFullYear());
+  }
+  return labels;
+}
+
+function buildMonthlyData(mensuelArray, labelsArray) {
+  return labelsArray.map(lbl => {
+    const found = mensuelArray.find(m => monthLabel(m.annee, m.mois) === lbl);
+    return found ? found.total : 0;
+  });
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+new Chart(document.getElementById('chartCAParClub'), {
+  type: 'bar',
+  data: {
+    labels: clubsCA.map(c => c.nom),
+    datasets: [{
+      label: 'Chiffre d\'affaires (TND)',
+      data: clubsCA.map(c => c.chiffreAffaires),
+      backgroundColor: clubsCA.map(c => hexToRgba(c.couleur, 0.8)),
+      borderColor: clubsCA.map(c => c.couleur),
+      borderWidth: 2,
+      borderRadius: 8,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => `  ${ctx.parsed.y.toFixed(2)} TND`
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: 'rgba(0,0,0,0.05)' },
+        ticks: { callback: v => Number(v).toFixed(2) + ' TND' }
+      },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartMembresParClub'), {
+  type: 'doughnut',
+  data: {
+    labels: membresParClub.map(c => c.nom),
+    datasets: [{
+      data: membresParClub.map(c => c.membresActifs),
+      backgroundColor: membresParClub.map(c => hexToRgba(c.couleur, 0.85)),
+      borderColor: membresParClub.map(c => c.couleur),
+      borderWidth: 2,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { padding: 16, font: { size: 12 } }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => `  ${ctx.label} : ${ctx.parsed} membre(s)`
+        }
+      }
+    }
+  }
+});
+
+const labels6M = last6MonthsLabels();
+const clubDatasets = caMensuel.map(club => ({
+  label: club.nom,
+  data: buildMonthlyData(club.mensuel, labels6M),
+  borderColor: club.couleur,
+  backgroundColor: hexToRgba(club.couleur, 0.08),
+  borderWidth: 2.5,
+  pointBackgroundColor: club.couleur,
+  pointRadius: 5,
+  pointHoverRadius: 7,
+  tension: 0.4,
+  fill: true,
+}));
+
+new Chart(document.getElementById('chartEvolutionParClub'), {
+  type: 'line',
+  data: { labels: labels6M, datasets: clubDatasets },
+  options: {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: { padding: 16, font: { size: 12 }, usePointStyle: true }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => `  ${ctx.dataset.label} : ${ctx.parsed.y.toFixed(2)} TND`
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: 'rgba(0,0,0,0.05)' },
+        ticks: { callback: v => Number(v).toFixed(2) + ' TND' }
+      },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartStatuts'), {
+  type: 'pie',
+  data: {
+    labels: ['Payé', 'Impayé', 'Annulé'],
+    datasets: [{
+      data: [statuts.paye, statuts.impaye, statuts.annule],
+      backgroundColor: [
+        'rgba(25, 135, 84, 0.85)',
+        'rgba(220, 53, 69, 0.85)',
+        'rgba(108, 117, 125, 0.85)'
+      ],
+      borderColor: ['#198754','#dc3545','#6c757d'],
+      borderWidth: 2,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { padding: 14, font: { size: 12 }, usePointStyle: true }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => `  ${ctx.label} : ${ctx.parsed} paiement(s)`
+        }
+      }
+    }
+  }
+});
+
+const globalData = labels6M.map(lbl => {
+  const found = evolutionData.find(m => monthLabel(m.annee, m.mois) === lbl);
+  return found ? found.total : 0;
+});
+
+new Chart(document.getElementById('chartEvolutionGlobale'), {
+  type: 'line',
+  data: {
+    labels: labels6M,
+    datasets: [{
+      label: 'CA Total (TND)',
+      data: globalData,
+      borderColor: '#185FA5',
+      backgroundColor: 'rgba(24, 95, 165, 0.08)',
+      borderWidth: 2.5,
+      pointBackgroundColor: '#185FA5',
+      pointRadius: 5,
+      pointHoverRadius: 8,
+      tension: 0.4,
+      fill: true,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => `  CA : ${ctx.parsed.y.toFixed(2)} TND`
+        }
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: 'rgba(0,0,0,0.04)' },
+        ticks: { callback: v => Number(v).toFixed(2) + ' TND' }
+      },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+document.querySelectorAll('#periodFilter button').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('#periodFilter button')
+      .forEach(b => {
+        b.classList.remove('active');
+        b.classList.replace('btn-primary','btn-outline-primary');
+      });
+    this.classList.add('active');
+    this.classList.replace('btn-outline-primary','btn-primary');
+  });
+});
+</script>

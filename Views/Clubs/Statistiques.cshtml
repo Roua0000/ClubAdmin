@@ -1,0 +1,240 @@
+@using System.Text.Json
+@model ClubStatistiquesViewModel
+
+@{
+    ViewData["Title"] = $"{Model.Club.Nom} — Statistiques";
+    var revenueLabels = Model.MonthlyRevenue.Select(m => m.Label).ToList();
+    var revenueValues = Model.MonthlyRevenue.Select(m => m.Montant).ToList();
+    var statusLabels = Model.PaymentStatusBreakdown.Select(s => s.Statut).ToList();
+    var statusValues = Model.PaymentStatusBreakdown.Select(s => s.Count).ToList();
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Statistiques</p>
+        <h2>@Model.Club.Nom — Statistiques</h2>
+        <p class="page-description">Historique financier, membres et ressources du club.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Details" asp-route-id="@Model.Club.ClubId" class="btn btn-outline-primary">
+            <i class="bi bi-eye"></i>
+            Détails
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <a class="stat-card stat-primary" asp-action="Details" asp-route-id="@Model.Club.ClubId">
+        <span class="stat-icon"><i class="bi bi-people"></i></span>
+        <span class="stat-label">Membres actifs</span>
+        <strong>@Model.MembresActifs</strong>
+        <small>@Model.TotalMembres membre(s) au total</small>
+    </a>
+    <a class="stat-card stat-success" asp-controller="Paiements" asp-action="Index" asp-route-clubId="@Model.Club.ClubId">
+        <span class="stat-icon"><i class="bi bi-cash-coin"></i></span>
+        <span class="stat-label">Chiffre d'affaires</span>
+        <strong>@Model.ChiffreAffaires.ToString("N2")</strong>
+        <small>TND encaissés</small>
+    </a>
+    <a class="stat-card stat-danger" asp-controller="Paiements" asp-action="Index" asp-route-clubId="@Model.Club.ClubId" asp-route-statut="@((int)StatutPaiement.Impayé)">
+        <span class="stat-icon"><i class="bi bi-exclamation-circle"></i></span>
+        <span class="stat-label">Paiements impayés</span>
+        <strong>@Model.Impayes</strong>
+        <small>À régulariser</small>
+    </a>
+    <a class="stat-card stat-warning" asp-controller="Ressources" asp-action="Index" asp-route-clubId="@Model.Club.ClubId">
+        <span class="stat-icon"><i class="bi bi-box-seam"></i></span>
+        <span class="stat-label">Ressources</span>
+        <strong>@Model.RessourcesCount</strong>
+        <small>Associées au club</small>
+    </a>
+</section>
+
+<section class="content-grid mb-4">
+    <div class="panel chart-panel">
+        <div class="panel-header">
+            <div>
+                <h3>Revenus mensuels</h3>
+                <p>Six derniers mois en TND.</p>
+            </div>
+        </div>
+        <canvas id="monthlyRevenueChart" height="220"></canvas>
+    </div>
+    <div class="panel chart-panel">
+        <div class="panel-header">
+            <div>
+                <h3>Statut des paiements</h3>
+                <p>Répartition Payé / Impayé / Annulé.</p>
+            </div>
+        </div>
+        <canvas id="paymentStatusChart" height="220"></canvas>
+    </div>
+</section>
+
+<section class="content-grid">
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Membres et paiements</h3>
+                <p>Totaux individuels pour ce club.</p>
+            </div>
+        </div>
+        @if (Model.MemberPaymentTotals.Any())
+        {
+            <div class="table-responsive">
+                <table class="table admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Membre</th>
+                            <th>Adhésion</th>
+                            <th>Total payé</th>
+                            <th>Impayés</th>
+                            <th>Paiements</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var membre in Model.MemberPaymentTotals)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Membres" asp-action="Details" asp-route-id="@membre.MembreId" class="entity-title">@membre.NomComplet</a>
+                                </td>
+                                <td>@membre.DateAdhesion.ToString("dd/MM/yyyy")</td>
+                                <td class="fw-semibold">@membre.TotalPaye.ToString("N2") TND</td>
+                                <td>@membre.TotalImpayes</td>
+                                <td>@membre.TotalPaiements</td>
+                                <td>
+                                    @if (membre.Actif)
+                                    {
+                                        <span class="badge bg-success-subtle text-success">Actif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary">Retiré</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-people"></i>
+                <p>Aucun membre associé.</p>
+            </div>
+        }
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h3>Historique ressources</h3>
+                <p>Dernier prêt connu par ressource du club.</p>
+            </div>
+        </div>
+        @if (Model.ResourceLoans.Any())
+        {
+            <div class="table-responsive">
+                <table class="table admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Ressource</th>
+                            <th>Membre</th>
+                            <th>Prêt</th>
+                            <th>Retour prévu</th>
+                            <th>Retour réel</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ressource in Model.ResourceLoans)
+                        {
+                            var enRetard = !ressource.Disponible && ressource.DateRetourPrevue.HasValue && ressource.DateRetourPrevue.Value.Date < DateTime.Today;
+                            <tr>
+                                <td>
+                                    <a asp-controller="Ressources" asp-action="Edit" asp-route-id="@ressource.RessourceId" class="entity-title">@ressource.Nom</a>
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(ressource.MembreNom) ? "-" : ressource.MembreNom)</td>
+                                <td>@(ressource.DatePret.HasValue ? ressource.DatePret.Value.ToString("dd/MM/yyyy") : "-")</td>
+                                <td>@(ressource.DateRetourPrevue.HasValue ? ressource.DateRetourPrevue.Value.ToString("dd/MM/yyyy") : "-")</td>
+                                <td>@(ressource.DateRetourReelle.HasValue ? ressource.DateRetourReelle.Value.ToString("dd/MM/yyyy") : "-")</td>
+                                <td>
+                                    @if (ressource.Disponible)
+                                    {
+                                        <span class="badge bg-success-subtle text-success">Disponible</span>
+                                    }
+                                    else if (enRetard)
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger">En retard</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning">En prêt</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-box-seam"></i>
+                <p>Aucune ressource associée.</p>
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const revenueLabels = @Html.Raw(JsonSerializer.Serialize(revenueLabels));
+        const revenueValues = @Html.Raw(JsonSerializer.Serialize(revenueValues));
+        const statusLabels = @Html.Raw(JsonSerializer.Serialize(statusLabels));
+        const statusValues = @Html.Raw(JsonSerializer.Serialize(statusValues));
+
+        new Chart(document.getElementById('monthlyRevenueChart'), {
+            type: 'bar',
+            data: {
+                labels: revenueLabels,
+                datasets: [{
+                    label: 'Revenus TND',
+                    data: revenueValues,
+                    backgroundColor: '@Model.Club.Couleur',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        new Chart(document.getElementById('paymentStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusValues,
+                    backgroundColor: ['#16834a', '#dc2626', '#6b7280']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    </script>
+}

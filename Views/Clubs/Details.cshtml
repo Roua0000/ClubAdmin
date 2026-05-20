@@ -1,0 +1,325 @@
+@model ClubDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.Club.Nom;
+}
+
+@functions {
+    private static string BadgePaiement(StatutPaiement statut) => statut switch
+    {
+        StatutPaiement.Payé => "badge badge-paye",
+        StatutPaiement.Impayé => "badge badge-impaye",
+        StatutPaiement.Annulé => "badge badge-annule",
+        _ => "badge bg-light text-dark"
+    };
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Clubs</p>
+        <h2>
+            <span class="badge align-middle" style="background-color: @Model.Club.Couleur; color: #fff;">@Model.Club.Nom</span>
+        </h2>
+        <p class="page-description">@Model.Club.Description</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Statistiques" asp-route-id="@Model.Club.ClubId" class="btn btn-primary">
+            <i class="bi bi-bar-chart"></i>
+            Statistiques
+        </a>
+        <a asp-action="Edit" asp-route-id="@Model.Club.ClubId" class="btn btn-outline-secondary">
+            <i class="bi bi-pencil"></i>
+            Modifier
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<section class="summary-strip mb-4">
+    <div>
+        <span>Membres actifs</span>
+        <strong>@Model.MembresActifs</strong>
+    </div>
+    <div>
+        <span>Chiffre d'affaires</span>
+        <strong>@Model.ChiffreAffaires.ToString("N2") TND</strong>
+    </div>
+    <div>
+        <span>Impayés</span>
+        <strong>@Model.Impayes</strong>
+    </div>
+    <div>
+        <span>Ressources</span>
+        <strong>@Model.RessourcesCount</strong>
+    </div>
+</section>
+
+<div class="panel">
+    <ul class="nav nav-tabs admin-tabs" id="clubTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="membres-tab" data-bs-toggle="tab" data-bs-target="#membres" type="button" role="tab" aria-controls="membres" aria-selected="true">
+                <i class="bi bi-people"></i>
+                Membres
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="ressources-tab" data-bs-toggle="tab" data-bs-target="#ressources" type="button" role="tab" aria-controls="ressources" aria-selected="false">
+                <i class="bi bi-box-seam"></i>
+                Ressources
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="finances-tab" data-bs-toggle="tab" data-bs-target="#finances" type="button" role="tab" aria-controls="finances" aria-selected="false">
+                <i class="bi bi-cash-coin"></i>
+                Finances
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content pt-3">
+        <div class="tab-pane fade show active" id="membres" role="tabpanel" aria-labelledby="membres-tab" tabindex="0">
+            <div class="row g-3 align-items-end mb-3">
+                <div class="col-lg-6">
+                    <label class="form-label" for="memberSearch">Recherche</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input id="memberSearch" type="search" class="form-control" placeholder="Nom, prénom ou email" data-member-search />
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <form asp-action="AddMembre" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="clubId" value="@Model.Club.ClubId" />
+                        <div class="col">
+                            <label class="form-label" for="membreId">Ajouter un membre</label>
+                            <select id="membreId" name="membreId" asp-items="ViewBag.MembresDisponibles" class="form-select">
+                                <option value="">Sélectionner un membre</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-person-plus"></i>
+                                Ajouter
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.MembreClubs.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Membre</th>
+                                <th>Email</th>
+                                <th>Date adhésion</th>
+                                <th>Statut</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var membreClub in Model.MembreClubs)
+                            {
+                                var membre = membreClub.Membre;
+                                <tr data-member-row data-search-text="@($"{membre.Prenom} {membre.Nom} {membre.Email}".ToLowerInvariant())">
+                                    <td>
+                                        <div class="entity-title">@membre.Prenom @membre.Nom</div>
+                                        <small class="text-muted">ID @membre.MembreId</small>
+                                    </td>
+                                    <td><a href="mailto:@membre.Email">@membre.Email</a></td>
+                                    <td>@membreClub.DateAdhesion.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        @if (membreClub.Actif && !membre.Archive)
+                                        {
+                                            <span class="badge bg-success-subtle text-success">Actif</span>
+                                        }
+                                        else if (membre.Archive)
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary">Archivé</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning">Retiré</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="table-actions justify-content-end">
+                                            <a asp-controller="Membres" asp-action="Details" asp-route-id="@membre.MembreId" class="btn btn-sm btn-outline-primary" title="Voir">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            @if (membreClub.Actif)
+                                            {
+                                                <form asp-action="RemoveMembre" method="post" data-confirm="Retirer ce membre du club ?">
+                                                    <input type="hidden" name="clubId" value="@Model.Club.ClubId" />
+                                                    <input type="hidden" name="membreId" value="@membre.MembreId" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Retirer du club">
+                                                        <i class="bi bi-person-dash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-people"></i>
+                    <p>Aucun membre dans ce club.</p>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade" id="ressources" role="tabpanel" aria-labelledby="ressources-tab" tabindex="0">
+            @if (Model.Ressources.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Ressource</th>
+                                <th>Disponible</th>
+                                <th>Membre</th>
+                                <th>Prêt</th>
+                                <th>Retour prévu</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ressource in Model.Ressources)
+                            {
+                                var enRetard = !ressource.Disponible && ressource.DateRetourPrevue.HasValue && ressource.DateRetourPrevue.Value.Date < DateTime.Today;
+                                <tr>
+                                    <td>
+                                        <div class="entity-title">@ressource.Nom</div>
+                                        <small class="text-muted">@(string.IsNullOrWhiteSpace(ressource.Description) ? "Sans description" : ressource.Description)</small>
+                                    </td>
+                                    <td>
+                                        @if (ressource.Disponible)
+                                        {
+                                            <span class="badge bg-success-subtle text-success">Disponible</span>
+                                        }
+                                        else if (enRetard)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger">En retard</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning">Empruntée</span>
+                                        }
+                                    </td>
+                                    <td>@(ressource.Membre == null ? "-" : $"{ressource.Membre.Prenom} {ressource.Membre.Nom}")</td>
+                                    <td>@(ressource.DatePret.HasValue ? ressource.DatePret.Value.ToString("dd/MM/yyyy") : "-")</td>
+                                    <td>@(ressource.DateRetourPrevue.HasValue ? ressource.DateRetourPrevue.Value.ToString("dd/MM/yyyy") : "-")</td>
+                                    <td>
+                                        <div class="table-actions justify-content-end">
+                                            <a asp-controller="Ressources" asp-action="Edit" asp-route-id="@ressource.RessourceId" class="btn btn-sm btn-outline-secondary" title="Modifier">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            @if (ressource.Disponible)
+                                            {
+                                                <a asp-controller="Ressources" asp-action="Pret" asp-route-id="@ressource.RessourceId" class="btn btn-sm btn-outline-primary" title="Prêter">
+                                                    <i class="bi bi-box-arrow-up-right"></i>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <form asp-controller="Ressources" asp-action="Retour" asp-route-id="@ressource.RessourceId" method="post" data-confirm="Confirmer le retour de cette ressource ?">
+                                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Retour">
+                                                        <i class="bi bi-check-circle"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-box-seam"></i>
+                    <p>Aucune ressource pour ce club.</p>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade" id="finances" role="tabpanel" aria-labelledby="finances-tab" tabindex="0">
+            <section class="summary-strip mb-4">
+                <div>
+                    <span>Chiffre d'affaires</span>
+                    <strong>@Model.ChiffreAffaires.ToString("N2") TND</strong>
+                </div>
+                <div>
+                    <span>Impayés</span>
+                    <strong>@Model.Impayes</strong>
+                </div>
+                <div>
+                    <span>Total paiements</span>
+                    <strong>@Model.TotalPaiements</strong>
+                </div>
+            </section>
+
+            @if (Model.Paiements.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Membre</th>
+                                <th>Montant</th>
+                                <th>Date</th>
+                                <th>Statut</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var paiement in Model.Paiements)
+                            {
+                                <tr>
+                                    <td>@(paiement.Membre == null ? "Membre supprimé" : $"{paiement.Membre.Prenom} {paiement.Membre.Nom}")</td>
+                                    <td class="fw-semibold">@paiement.Montant.ToString("N2") TND</td>
+                                    <td>@paiement.DatePaiement.ToString("dd/MM/yyyy")</td>
+                                    <td><span class="@BadgePaiement(paiement.Statut)">@paiement.Statut</span></td>
+                                    <td>@(string.IsNullOrWhiteSpace(paiement.Description) ? "-" : paiement.Description)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-cash-coin"></i>
+                    <p>Aucun paiement pour ce club.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const memberSearch = document.querySelector('[data-member-search]');
+        const memberRows = document.querySelectorAll('[data-member-row]');
+
+        memberSearch?.addEventListener('input', () => {
+            const term = memberSearch.value.trim().toLowerCase();
+            memberRows.forEach(row => {
+                row.hidden = term.length > 0 && !row.dataset.searchText.includes(term);
+            });
+        });
+    </script>
+}

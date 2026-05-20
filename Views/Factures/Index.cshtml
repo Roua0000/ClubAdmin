@@ -1,0 +1,108 @@
+@model IEnumerable<Facture>
+
+@{
+    ViewData["Title"] = "Factures";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Finance</p>
+        <h2>Factures</h2>
+        <p class="page-description">Consultez les factures générées à partir des paiements.</p>
+    </div>
+</section>
+
+<div class="panel mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-lg-9">
+            <label class="form-label" for="recherche">Recherche</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input id="recherche" name="recherche" type="search" class="form-control" placeholder="Numéro, membre ou email" value="@ViewBag.Recherche" />
+            </div>
+        </div>
+        <div class="col-lg-3 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-funnel"></i>
+                Filtrer
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Liste des factures</h3>
+            <p>@Model.Count() facture(s)</p>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Numéro</th>
+                        <th>Membre</th>
+                        <th>Montant</th>
+                        <th>Date</th>
+                        <th>Statut paiement</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var facture in Model)
+                    {
+                        var paiement = facture.Paiement;
+                        var membre = paiement?.Membre;
+                        <tr>
+                            <td class="entity-title">@facture.NumeroFacture</td>
+                            <td>@(membre == null ? "Membre supprimé" : $"{membre.Prenom} {membre.Nom}")</td>
+                            <td class="fw-semibold">@($"{facture.Montant:N2} TND")</td>
+                            <td>@facture.DateGeneration.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (paiement == null)
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">Indisponible</span>
+                                }
+                                else if (paiement.Statut == StatutPaiement.Payé)
+                                {
+                                    <span class="badge badge-paye">Payé</span>
+                                }
+                                else if (paiement.Statut == StatutPaiement.Impayé)
+                                {
+                                    <span class="badge badge-impaye">Impayé</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-annule">Annulé</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="table-actions justify-content-end">
+                                    <a asp-action="Details" asp-route-id="@facture.FactureId" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                        Voir
+                                    </a>
+                                    <a asp-action="Details" asp-route-id="@facture.FactureId" asp-route-print="true" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-printer"></i>
+                                        Imprimer
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-receipt"></i>
+            <p>Aucune facture trouvée.</p>
+        </div>
+    }
+</div>

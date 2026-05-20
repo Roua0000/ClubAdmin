@@ -1,0 +1,54 @@
+@model Ressource
+
+@{
+    ViewData["Title"] = "Prêter une ressource";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Ressources</p>
+        <h2>Prêter @Model.Nom</h2>
+        <p class="page-description">Associez cette ressource à un membre et fixez la date de retour prévue.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<div class="panel form-panel">
+    <div class="resource-summary">
+        <i class="bi bi-box-seam"></i>
+        <div>
+            <strong>@Model.Nom</strong>
+            <span>@(string.IsNullOrWhiteSpace(Model.Description) ? "Ressource sans description" : Model.Description)</span>
+        </div>
+    </div>
+
+    <form asp-action="Pret" asp-route-id="@Model.RessourceId" method="post" novalidate>
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="membreId" class="form-label">Membre</label>
+                <select id="membreId" name="membreId" asp-items="ViewBag.Membres" class="form-select" required>
+                    <option value="">Sélectionner un membre</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="dateRetourPrevue" class="form-label">Date de retour prévue</label>
+                <input id="dateRetourPrevue" name="dateRetourPrevue" type="date" class="form-control" value="@ViewBag.DateRetourPrevue" required />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i>
+                Confirmer le prêt
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>

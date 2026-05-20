@@ -1,0 +1,84 @@
+@model IEnumerable<Ressource>
+
+@{
+    ViewData["Title"] = "Historique des prêts";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Ressources</p>
+        <h2>Historique des prêts</h2>
+        <p class="page-description">Dernier prêt connu pour chaque ressource ayant déjà été empruntée.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Ressources
+        </a>
+    </div>
+</section>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Prêts enregistrés</h3>
+            <p>@Model.Count() ligne(s)</p>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Ressource</th>
+                        <th>Membre</th>
+                        <th>Date du prêt</th>
+                        <th>Retour prévu</th>
+                        <th>Retour réel</th>
+                        <th>Durée</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ressource in Model)
+                    {
+                        var dateDebut = ressource.DatePret ?? DateTime.Today;
+                        var dateFin = ressource.DateRetourReelle ?? DateTime.Today;
+                        var duree = Math.Max(0, (dateFin.Date - dateDebut.Date).Days);
+                        <tr>
+                            <td class="entity-title">@ressource.Nom</td>
+                            <td>@(ressource.Membre == null ? "Non renseigné" : $"{ressource.Membre.Prenom} {ressource.Membre.Nom}")</td>
+                            <td>@ressource.DatePret?.ToString("dd/MM/yyyy")</td>
+                            <td>@ressource.DateRetourPrevue?.ToString("dd/MM/yyyy")</td>
+                            <td>@(ressource.DateRetourReelle.HasValue ? ressource.DateRetourReelle.Value.ToString("dd/MM/yyyy") : "-")</td>
+                            <td>@duree jour(s)</td>
+                            <td>
+                                @if (ressource.Disponible)
+                                {
+                                    <span class="badge bg-success-subtle text-success">Retournée</span>
+                                }
+                                else if (ressource.DateRetourPrevue.HasValue && ressource.DateRetourPrevue.Value.Date < DateTime.Today)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger">En retard</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning">En cours</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-journal-text"></i>
+            <p>Aucun prêt enregistré.</p>
+        </div>
+    }
+</div>

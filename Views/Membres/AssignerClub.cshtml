@@ -1,0 +1,113 @@
+@model Membre
+
+@{
+    ViewData["Title"] = $"Clubs de {Model.Prenom} {Model.Nom}";
+    var clubsActuels = ViewBag.ClubsActuels as IEnumerable<MembreClub> ?? Enumerable.Empty<MembreClub>();
+    var clubsDisponibles = ViewBag.ClubsDisponibles as SelectList;
+    var hasClubsDisponibles = ViewBag.ClubsDisponiblesCount is int count && count > 0;
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Membres</p>
+        <h2>Clubs de @Model.Prenom @Model.Nom</h2>
+        <p class="page-description">Gérez les affectations du membre aux clubs actifs.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Membres" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<div class="panel mb-4">
+    <div class="panel-header">
+        <div>
+            <h3>Clubs actuels</h3>
+            <p>@clubsActuels.Count() club(s) assigné(s)</p>
+        </div>
+    </div>
+
+    @if (clubsActuels.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Club</th>
+                        <th>Date adhésion</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var membreClub in clubsActuels)
+                    {
+                        <tr>
+                            <td>
+                                <span class="badge" style="background-color: @membreClub.Club.Couleur; color: #fff;">
+                                    @membreClub.Club.Nom
+                                </span>
+                            </td>
+                            <td>@membreClub.DateAdhesion.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <div class="table-actions justify-content-end">
+                                    <form asp-controller="Membres" asp-action="RetirerClub" method="post" data-confirm="Retirer ce membre du club ?">
+                                        <input type="hidden" asp-for="MembreId" name="membreId" />
+                                        <input type="hidden" name="clubId" value="@membreClub.ClubId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-person-dash"></i>
+                                            Retirer
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-building"></i>
+            <p>Aucun club assigné</p>
+        </div>
+    }
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Ajouter à un club</h3>
+            <p>Choisissez un club disponible pour ce membre.</p>
+        </div>
+    </div>
+
+    @if (hasClubsDisponibles)
+    {
+        <form asp-controller="Membres" asp-action="AssignerClub" method="post" class="row g-3 align-items-end">
+            <input type="hidden" asp-for="MembreId" name="membreId" />
+            <div class="col-lg-8">
+                <label class="form-label" for="clubId">Club</label>
+                <select id="clubId" name="clubId" asp-items="clubsDisponibles" class="form-select" required>
+                    <option value="">Sélectionner un club</option>
+                </select>
+            </div>
+            <div class="col-lg-4 d-grid">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i>
+                    Ajouter au club
+                </button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-check2-circle"></i>
+            <p>Ce membre est déjà inscrit dans tous les clubs</p>
+        </div>
+    }
+</div>

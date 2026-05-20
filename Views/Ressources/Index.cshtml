@@ -1,0 +1,199 @@
+@model IEnumerable<Ressource>
+
+@{
+    ViewData["Title"] = "Ressources";
+    var statutFiltre = ViewBag.Statut as string;
+    int? selectedClubId = ViewBag.ClubId is int clubValue ? clubValue : null;
+    var clubs = ViewBag.ClubPills as IEnumerable<Club> ?? Enumerable.Empty<Club>();
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Matériel</p>
+        <h2>Ressources</h2>
+        <p class="page-description">Gérez les ressources disponibles, les prêts et les retards.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i>
+            Ajouter
+        </a>
+        <a asp-action="Retards" class="btn btn-outline-danger">
+            <i class="bi bi-clock-history"></i>
+            Retards
+        </a>
+        <a asp-action="Historique" class="btn btn-outline-secondary">
+            <i class="bi bi-journal-text"></i>
+            Historique
+        </a>
+    </div>
+</section>
+
+<div class="club-filter-pills mb-4">
+    <a asp-action="Index" asp-route-recherche="@ViewBag.Recherche" asp-route-statut="@statutFiltre" class="btn btn-sm @(selectedClubId == null ? "btn-dark" : "btn-outline-secondary")">
+        Tous
+    </a>
+    @foreach (var club in clubs)
+    {
+        var active = selectedClubId == club.ClubId;
+        <a asp-action="Index"
+           asp-route-recherche="@ViewBag.Recherche"
+           asp-route-statut="@statutFiltre"
+           asp-route-clubId="@club.ClubId"
+           class="club-filter-pill @(active ? "active" : "")"
+           style="--club-color: @club.Couleur; border-color: @club.Couleur; color: @(active ? "#fff" : club.Couleur); background-color: @(active ? club.Couleur : "#fff");">
+            <span class="club-dot" style="background-color: @club.Couleur;"></span>
+            @club.Nom
+        </a>
+    }
+</div>
+
+<div class="panel mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <input type="hidden" name="clubId" value="@selectedClubId" />
+        <div class="col-lg-6">
+            <label class="form-label" for="recherche">Recherche</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input id="recherche" name="recherche" type="search" class="form-control" placeholder="Nom, description ou membre" value="@ViewBag.Recherche" />
+            </div>
+        </div>
+        <div class="col-lg-3">
+            <label class="form-label" for="statut">Statut</label>
+            <select id="statut" name="statut" class="form-select">
+                <option value="" selected="@(string.IsNullOrWhiteSpace(statutFiltre))">Tous</option>
+                <option value="disponible" selected="@(statutFiltre == "disponible")">Disponible</option>
+                <option value="empruntee" selected="@(statutFiltre == "empruntee")">Empruntée</option>
+                <option value="retard" selected="@(statutFiltre == "retard")">En retard</option>
+            </select>
+        </div>
+        <div class="col-lg-3 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-funnel"></i>
+                Filtrer
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Liste des ressources</h3>
+            <p>@Model.Count() ressource(s)</p>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Ressource</th>
+                        <th>Club</th>
+                        <th>Statut</th>
+                        <th>Membre</th>
+                        <th>Prêt</th>
+                        <th>Retour prévu</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ressource in Model)
+                    {
+                        var enRetard = !ressource.Disponible && ressource.DateRetourPrevue.HasValue && ressource.DateRetourPrevue.Value.Date < DateTime.Today;
+                        <tr>
+                            <td>
+                                <div class="entity-title">@ressource.Nom</div>
+                                <small class="text-muted">@(string.IsNullOrWhiteSpace(ressource.Description) ? "Sans description" : ressource.Description)</small>
+                            </td>
+                            <td>
+                                @if (ressource.Club != null)
+                                {
+                                    <span class="badge" style="background-color: @ressource.Club.Couleur; color: #fff;">@ressource.Club.Nom</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>
+                                @if (ressource.Disponible)
+                                {
+                                    <span class="badge bg-success-subtle text-success">Disponible</span>
+                                }
+                                else if (enRetard)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger">En retard</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning-subtle text-warning">Empruntée</span>
+                                }
+                            </td>
+                            <td>
+                                @if (!ressource.Disponible && ressource.Membre != null)
+                                {
+                                    <span>@ressource.Membre.Prenom @ressource.Membre.Nom</span>
+                                }
+                                else if (ressource.Disponible && ressource.Membre != null)
+                                {
+                                    <span class="text-muted">Dernier : @ressource.Membre.Prenom @ressource.Membre.Nom</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>@(ressource.DatePret.HasValue ? ressource.DatePret.Value.ToString("dd/MM/yyyy") : "-")</td>
+                            <td>
+                                @if (ressource.DateRetourPrevue.HasValue)
+                                {
+                                    <span class="@(enRetard ? "text-danger fw-semibold" : "")">@ressource.DateRetourPrevue.Value.ToString("dd/MM/yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="table-actions justify-content-end">
+                                    <a asp-action="Edit" asp-route-id="@ressource.RessourceId" class="btn btn-sm btn-outline-secondary" title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    @if (ressource.Disponible)
+                                    {
+                                        <a asp-action="Pret" asp-route-id="@ressource.RessourceId" class="btn btn-sm btn-outline-primary" title="Prêter">
+                                            <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                        <form asp-action="Delete" asp-route-id="@ressource.RessourceId" method="post" data-confirm="Supprimer cette ressource ?">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="Retour" asp-route-id="@ressource.RessourceId" method="post" data-confirm="Confirmer le retour de cette ressource ?">
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Retour">
+                                                <i class="bi bi-check-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-box-seam"></i>
+            <p>Aucune ressource trouvée.</p>
+        </div>
+    }
+</div>

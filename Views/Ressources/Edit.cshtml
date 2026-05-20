@@ -1,0 +1,77 @@
+@model Ressource
+
+@{
+    ViewData["Title"] = "Modifier une ressource";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Ressources</p>
+        <h2>Modifier @Model.Nom</h2>
+        <p class="page-description">Mettez à jour l'identité de la ressource. Le prêt et le retour se gèrent depuis la liste.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<div class="panel form-panel">
+    <form asp-action="Edit" asp-route-id="@Model.RessourceId" method="post" novalidate>
+        <input type="hidden" asp-for="RessourceId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="status-callout mb-4">
+            <i class="bi @(Model.Disponible ? "bi-check-circle" : "bi-clock-history")"></i>
+            <div>
+                <strong>@(Model.Disponible ? "Disponible" : "Empruntée")</strong>
+                <span>
+                    @if (Model.Disponible)
+                    {
+                        <text>Cette ressource peut être prêtée depuis la liste des ressources.</text>
+                    }
+                    else
+                    {
+                        <text>Enregistrez son retour depuis la liste des ressources.</text>
+                    }
+                </span>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Nom" class="form-label"></label>
+                <input asp-for="Nom" class="form-control" />
+                <span asp-validation-for="Nom" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="ClubId" class="form-label"></label>
+                <select asp-for="ClubId" asp-items="ViewBag.Clubs" class="form-select">
+                    <option value="">Aucun club</option>
+                </select>
+                <span asp-validation-for="ClubId" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i>
+                Enregistrer
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

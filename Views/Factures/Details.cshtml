@@ -1,0 +1,131 @@
+@model Facture
+
+@{
+    ViewData["Title"] = $"Facture {Model.NumeroFacture}";
+    var paiement = Model.Paiement;
+    var membre = paiement?.Membre;
+}
+
+<section class="page-header no-print">
+    <div>
+        <p class="page-kicker">Facture</p>
+        <h2>@Model.NumeroFacture</h2>
+        <p class="page-description">Document généré pour un paiement en TND.</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-primary" type="button" onclick="window.print()">
+            <i class="bi bi-printer"></i>
+            Imprimer
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<article class="invoice panel">
+    <div class="invoice-header">
+        <div>
+            <div class="invoice-brand">
+                <span class="brand-icon"><i class="bi bi-shield-check"></i></span>
+                <div>
+                    <strong>ClubAdmin</strong>
+                    <span>Gestion administrative du club</span>
+                </div>
+            </div>
+        </div>
+        <div class="invoice-meta">
+            <span>Facture</span>
+            <strong>@Model.NumeroFacture</strong>
+        </div>
+    </div>
+
+    <div class="invoice-grid">
+        <div>
+            <h3>Facturé à</h3>
+            @if (membre == null)
+            {
+                <p class="text-muted mb-0">Membre non disponible</p>
+            }
+            else
+            {
+                <p class="mb-0">
+                    <strong>@membre.Prenom @membre.Nom</strong><br />
+                    <a href="mailto:@membre.Email">@membre.Email</a><br />
+                    @if (!string.IsNullOrWhiteSpace(membre.Telephone))
+                    {
+                        <span>@membre.Telephone</span>
+                    }
+                </p>
+            }
+        </div>
+        <div>
+            <h3>Détails</h3>
+            <dl class="invoice-details">
+                <dt>Date de génération</dt>
+                <dd>@Model.DateGeneration.ToString("dd/MM/yyyy")</dd>
+                <dt>Date d'échéance</dt>
+                <dd>@Model.DateGeneration.AddDays(30).ToString("dd/MM/yyyy")</dd>
+                <dt>Statut paiement</dt>
+                <dd>@(paiement == null ? "Indisponible" : paiement.Statut.ToString())</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table invoice-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th class="text-end">Montant</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <strong>Cotisation ou paiement club</strong>
+                        <span>@(string.IsNullOrWhiteSpace(paiement?.Description) ? "Paiement administratif" : paiement.Description)</span>
+                    </td>
+                    <td class="text-end">@($"{Model.Montant:N2} TND")</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th class="text-end">Total</th>
+                    <th class="text-end">@($"{Model.Montant:N2} TND")</th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="invoice-note">
+        Cette facture est générée automatiquement depuis ClubAdmin. Le montant est exprimé en dinar tunisien (TND).
+    </div>
+</article>
+
+@if (Context.Request.Query["print"] == "true")
+{
+    <script>
+        window.addEventListener("load", function () { window.print(); });
+    </script>
+}
+
+<style>
+    @@media print {
+        .admin-sidebar,
+        .admin-topbar,
+        .sidebar-backdrop,
+        .no-print {
+            display: none !important;
+        }
+
+        .admin-main,
+        .admin-content {
+            margin: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            padding: 0 !important;
+        }
+    }
+</style>

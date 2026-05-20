@@ -1,0 +1,174 @@
+@model IEnumerable<Paiement>
+
+@{
+    ViewData["Title"] = "Paiements";
+    StatutPaiement? statutFiltre = ViewBag.Statut is StatutPaiement statut ? statut : null;
+}
+
+@functions {
+    private static string BadgePaiement(StatutPaiement statut) => statut switch
+    {
+        StatutPaiement.Payé => "badge badge-paye",
+        StatutPaiement.Impayé => "badge badge-impaye",
+        StatutPaiement.Annulé => "badge badge-annule",
+        _ => "badge bg-light text-dark"
+    };
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Finance</p>
+        <h2>Paiements</h2>
+        <p class="page-description">Suivi des cotisations, impayés et factures associées.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i>
+            Ajouter un paiement
+        </a>
+        <a asp-action="Impayes" class="btn btn-outline-danger">
+            <i class="bi bi-exclamation-circle"></i>
+            Impayés
+        </a>
+    </div>
+</section>
+
+<div class="panel mb-4">
+    <form asp-action="Index" method="get" class="row g-3 align-items-end">
+        <div class="col-lg-4">
+            <label class="form-label" for="recherche">Recherche</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input id="recherche" name="recherche" type="search" class="form-control" placeholder="Membre, email ou description" value="@ViewBag.Recherche" />
+            </div>
+        </div>
+        <div class="col-lg-3">
+            <label class="form-label" for="clubId">Club</label>
+            <select id="clubId" name="clubId" asp-items="ViewBag.Clubs" class="form-select">
+                <option value="">Tous</option>
+            </select>
+        </div>
+        <div class="col-lg-3">
+            <label class="form-label" for="statut">Statut</label>
+            <select id="statut" name="statut" class="form-select">
+                <option value="" selected="@(statutFiltre == null)">Tous</option>
+                <option value="@((int)StatutPaiement.Payé)" selected="@(statutFiltre == StatutPaiement.Payé)">Payé</option>
+                <option value="@((int)StatutPaiement.Impayé)" selected="@(statutFiltre == StatutPaiement.Impayé)">Impayé</option>
+                <option value="@((int)StatutPaiement.Annulé)" selected="@(statutFiltre == StatutPaiement.Annulé)">Annulé</option>
+            </select>
+        </div>
+        <div class="col-lg-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-funnel"></i>
+                Filtrer
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Liste des paiements</h3>
+            <p>@Model.Count() paiement(s)</p>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Membre</th>
+                        <th>Club</th>
+                        <th>Montant</th>
+                        <th>Date</th>
+                        <th>Statut</th>
+                        <th>Facture</th>
+                        <th>Description</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var paiement in Model)
+                    {
+                        <tr>
+                            <td>
+                                <span class="entity-title">@(paiement.Membre == null ? "Membre supprimé" : $"{paiement.Membre.Prenom} {paiement.Membre.Nom}")</span>
+                            </td>
+                            <td>
+                                @if (paiement.Club != null)
+                                {
+                                    <span class="badge" style="background-color: @paiement.Club.Couleur; color: #fff;">@paiement.Club.Nom</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td class="fw-semibold">@($"{paiement.Montant:N2} TND")</td>
+                            <td>@paiement.DatePaiement.ToString("dd/MM/yyyy")</td>
+                            <td><span class="@BadgePaiement(paiement.Statut)">@paiement.Statut</span></td>
+                            <td>
+                                @if (paiement.Facture != null)
+                                {
+                                    <a asp-controller="Factures" asp-action="Details" asp-route-id="@paiement.Facture.FactureId" class="badge bg-primary-subtle text-primary text-decoration-none">
+                                        @paiement.Facture.NumeroFacture
+                                    </a>
+                                }
+                                else if (paiement.Statut != StatutPaiement.Annulé)
+                                {
+                                    <span class="badge bg-warning-subtle text-warning">À générer</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(paiement.Description) ? "-" : paiement.Description)</td>
+                            <td>
+                                <div class="table-actions justify-content-end">
+                                    <a asp-action="Edit" asp-route-id="@paiement.PaiementId" class="btn btn-sm btn-outline-secondary" title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    @if (paiement.Statut == StatutPaiement.Impayé)
+                                    {
+                                        <form asp-action="MarquerPaye" asp-route-id="@paiement.PaiementId" method="post" data-confirm="Marquer ce paiement comme payé ?">
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Marquer payé">
+                                                <i class="bi bi-check2-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (paiement.Facture == null && paiement.Statut != StatutPaiement.Annulé)
+                                    {
+                                        <form asp-controller="Factures" asp-action="Generer" asp-route-paiementId="@paiement.PaiementId" method="post" data-confirm="Générer une facture pour ce paiement ?">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary" title="Générer facture">
+                                                <i class="bi bi-receipt"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (paiement.Statut != StatutPaiement.Annulé)
+                                    {
+                                        <form asp-action="Annuler" asp-route-id="@paiement.PaiementId" method="post" data-confirm="Annuler ce paiement ?">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Annuler">
+                                                <i class="bi bi-x-circle"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-cash-coin"></i>
+            <p>Aucun paiement trouvé.</p>
+        </div>
+    }
+</div>

@@ -1,0 +1,85 @@
+@model IEnumerable<Paiement>
+
+@{
+    ViewData["Title"] = "Paiements impayés";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Suivi financier</p>
+        <h2>Paiements impayés</h2>
+        <p class="page-description">Paiements en attente de régularisation.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i>
+            Ajouter un paiement
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Tous les paiements
+        </a>
+    </div>
+</section>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>À encaisser</h3>
+            <p>@Model.Count() paiement(s) impayé(s)</p>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Membre</th>
+                        <th>Montant</th>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var paiement in Model)
+                    {
+                        <tr>
+                            <td class="entity-title">@(paiement.Membre == null ? "Membre supprimé" : $"{paiement.Membre.Prenom} {paiement.Membre.Nom}")</td>
+                            <td class="fw-semibold">@($"{paiement.Montant:N2} TND")</td>
+                            <td>@paiement.DatePaiement.ToString("dd/MM/yyyy")</td>
+                            <td>@(string.IsNullOrWhiteSpace(paiement.Description) ? "-" : paiement.Description)</td>
+                            <td>
+                                <div class="table-actions justify-content-end">
+                                    <form asp-action="MarquerPaye" asp-route-id="@paiement.PaiementId" method="post" data-confirm="Marquer ce paiement comme payé ?">
+                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                            <i class="bi bi-check2-circle"></i>
+                                            Payé
+                                        </button>
+                                    </form>
+                                    <a asp-action="Edit" asp-route-id="@paiement.PaiementId" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form asp-action="Annuler" asp-route-id="@paiement.PaiementId" method="post" data-confirm="Annuler ce paiement ?">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-x-circle"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-check-circle"></i>
+            <p>Aucun paiement impayé.</p>
+        </div>
+    }
+</div>

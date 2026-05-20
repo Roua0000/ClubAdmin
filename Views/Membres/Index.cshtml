@@ -1,0 +1,171 @@
+@model IEnumerable<Membre>
+
+@{
+    ViewData["Title"] = "Membres";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Gestion</p>
+        <h2>Membres</h2>
+        <p class="page-description">Recherchez, consultez et archivez les membres du club.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-person-plus"></i>
+            Ajouter un membre
+        </a>
+    </div>
+</section>
+
+<div class="panel mb-4">
+    <form method="get" action="/Membres/Index">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Recherche</label>
+                <input type="text" name="recherche" value="@ViewBag.Recherche"
+                       class="form-control" placeholder="Nom, prénom ou email" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Filtrer par club</label>
+                <select name="clubId" class="form-select">
+                    <option value="">Tous les clubs</option>
+                    @foreach (var club in (SelectList)ViewBag.Clubs)
+                    {
+                        if (club.Value == ViewBag.ClubId?.ToString())
+                        {
+                            <option value="@club.Value" selected>@club.Text</option>
+                        }
+                        else
+                        {
+                            <option value="@club.Value">@club.Text</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Statut</label>
+                <select name="archive" class="form-select">
+                    <option value="">Actifs par défaut</option>
+                    @if (ViewBag.Archive?.ToString() == "False")
+                    {
+                        <option value="false" selected>Actifs</option>
+                    }
+                    else
+                    {
+                        <option value="false">Actifs</option>
+                    }
+                    @if (ViewBag.Archive?.ToString() == "True")
+                    {
+                        <option value="true" selected>Archivés</option>
+                    }
+                    else
+                    {
+                        <option value="true">Archivés</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel"></i> Filtrer
+                </button>
+            </div>
+        </div>
+        @if (ViewBag.ClubId != null)
+        {
+            <div class="mt-2">
+                <span class="badge bg-primary">
+                    Filtré par club
+                    <a href="/Membres/Index" class="text-white ms-1">x</a>
+                </span>
+            </div>
+        }
+    </form>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Liste des membres</h3>
+            <p>@Model.Count() résultat(s)</p>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Nom complet</th>
+                        <th>Email</th>
+                        <th>Téléphone</th>
+                        <th>Inscription</th>
+                        <th>Statut</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var membre in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="entity-title">@membre.Prenom @membre.Nom</div>
+                                <small class="text-muted">ID @membre.MembreId</small>
+                            </td>
+                            <td><a href="mailto:@membre.Email">@membre.Email</a></td>
+                            <td>@(string.IsNullOrWhiteSpace(membre.Telephone) ? "-" : membre.Telephone)</td>
+                            <td>@membre.DateInscription.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (membre.Archive)
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">Archivé</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success-subtle text-success">Actif</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="table-actions justify-content-end">
+                                    <a asp-action="Details" asp-route-id="@membre.MembreId" class="btn btn-sm btn-outline-primary" title="Voir">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@membre.MembreId" class="btn btn-sm btn-outline-secondary" title="Modifier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a asp-action="AssignerClub" asp-route-id="@membre.MembreId" class="btn btn-sm btn-outline-secondary" title="Clubs">
+                                        <i class="bi bi-building"></i>
+                                    </a>
+                                    @if (membre.Archive)
+                                    {
+                                        <form asp-controller="Membres" asp-action="Restaurer" asp-route-id="@membre.MembreId" method="post" data-confirm="Restaurer ce membre ?">
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Restaurer">
+                                                <i class="bi bi-arrow-counterclockwise"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Membres" asp-action="Archiver" asp-route-id="@membre.MembreId" method="post" data-confirm="Archiver ce membre ?">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Archiver">
+                                                <i class="bi bi-archive"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-people"></i>
+            <p>Aucun membre trouvé.</p>
+        </div>
+    }
+</div>

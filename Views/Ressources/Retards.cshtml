@@ -1,0 +1,78 @@
+@model IEnumerable<Ressource>
+
+@{
+    ViewData["Title"] = "Ressources en retard";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Alertes</p>
+        <h2>Ressources en retard</h2>
+        <p class="page-description">Ressources non retournées après la date prévue.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Ressources
+        </a>
+    </div>
+</section>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h3>Retours attendus</h3>
+            <p>@Model.Count() ressource(s) en retard</p>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="table admin-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Ressource</th>
+                        <th>Membre</th>
+                        <th>Date du prêt</th>
+                        <th>Retour prévu</th>
+                        <th>Retard</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ressource in Model)
+                    {
+                        var joursRetard = ressource.DateRetourPrevue.HasValue
+                            ? Math.Max(1, (DateTime.Today - ressource.DateRetourPrevue.Value.Date).Days)
+                            : 0;
+                        <tr>
+                            <td class="entity-title">@ressource.Nom</td>
+                            <td>@(ressource.Membre == null ? "Non renseigné" : $"{ressource.Membre.Prenom} {ressource.Membre.Nom}")</td>
+                            <td>@ressource.DatePret?.ToString("dd/MM/yyyy")</td>
+                            <td><span class="text-danger fw-semibold">@ressource.DateRetourPrevue?.ToString("dd/MM/yyyy")</span></td>
+                            <td><span class="badge bg-danger-subtle text-danger">@joursRetard jour(s)</span></td>
+                            <td>
+                                <div class="table-actions justify-content-end">
+                                    <form asp-action="Retour" asp-route-id="@ressource.RessourceId" method="post" data-confirm="Confirmer le retour de cette ressource ?">
+                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                            <i class="bi bi-check-circle"></i>
+                                            Retour
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-check-circle"></i>
+            <p>Aucune ressource en retard.</p>
+        </div>
+    }
+</div>

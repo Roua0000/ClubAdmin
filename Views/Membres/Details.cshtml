@@ -1,0 +1,255 @@
+@model Membre
+
+@{
+    ViewData["Title"] = "Fiche membre";
+    var paiements = Model.Paiements.OrderByDescending(p => p.DatePaiement).ToList();
+    var ressources = Model.Ressources.OrderByDescending(r => r.DatePret).ToList();
+    var membreClubs = Model.MembreClubs.Where(mc => mc.Actif).OrderBy(mc => mc.Club.Nom).ToList();
+}
+
+@functions {
+    private static string BadgePaiement(StatutPaiement statut) => statut switch
+    {
+        StatutPaiement.Payé => "badge badge-paye",
+        StatutPaiement.Impayé => "badge badge-impaye",
+        StatutPaiement.Annulé => "badge badge-annule",
+        _ => "badge bg-light text-dark"
+    };
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Membres</p>
+        <h2>@Model.Prenom @Model.Nom</h2>
+        <p class="page-description">Fiche complète du membre, paiements et ressources associées.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Edit" asp-route-id="@Model.MembreId" class="btn btn-primary">
+            <i class="bi bi-pencil"></i>
+            Modifier
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<div class="panel mb-4">
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-8">
+            <div class="member-card">
+                <div class="member-avatar">@Model.Prenom.Substring(0, 1)@Model.Nom.Substring(0, 1)</div>
+                <div>
+                    <h3>@Model.Prenom @Model.Nom</h3>
+                    <p class="mb-2">
+                        @if (Model.Archive)
+                        {
+                            <span class="badge bg-secondary-subtle text-secondary">Archivé</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success-subtle text-success">Actif</span>
+                        }
+                    </p>
+                    <dl class="detail-list mb-0">
+                        <dt>Email</dt>
+                        <dd><a href="mailto:@Model.Email">@Model.Email</a></dd>
+                        <dt>Téléphone</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(Model.Telephone) ? "-" : Model.Telephone)</dd>
+                        <dt>Date d'inscription</dt>
+                        <dd>@Model.DateInscription.ToString("dd/MM/yyyy")</dd>
+                        <dt>Clubs</dt>
+                        <dd>
+                            @if (membreClubs.Any())
+                            {
+                                <div class="club-badge-list">
+                                    @foreach (var membreClub in membreClubs)
+                                    {
+                                        <span class="badge @(membreClub.Actif ? "" : "opacity-50")" style="background-color: @membreClub.Club.Couleur; color: #fff;">@membreClub.Club.Nom</span>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Aucun club</span>
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="mini-stats">
+                <div>
+                    <span>Paiements</span>
+                    <strong>@paiements.Count</strong>
+                </div>
+                <div>
+                    <span>Impayés</span>
+                    <strong>@paiements.Count(p => p.Statut == StatutPaiement.Impayé)</strong>
+                </div>
+                <div>
+                    <span>Ressources</span>
+                    <strong>@ressources.Count(r => !r.Disponible)</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <ul class="nav nav-tabs admin-tabs" id="membreTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="paiements-tab" data-bs-toggle="tab" data-bs-target="#paiements" type="button" role="tab" aria-controls="paiements" aria-selected="true">
+                <i class="bi bi-cash-coin"></i>
+                Paiements
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="ressources-tab" data-bs-toggle="tab" data-bs-target="#ressources" type="button" role="tab" aria-controls="ressources" aria-selected="false">
+                <i class="bi bi-box-seam"></i>
+                Ressources
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="clubs-tab" data-bs-toggle="tab" data-bs-target="#clubs" type="button" role="tab" aria-controls="clubs" aria-selected="false">
+                <i class="bi bi-building"></i>
+                Clubs
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content pt-3">
+        <div class="tab-pane fade show active" id="paiements" role="tabpanel" aria-labelledby="paiements-tab" tabindex="0">
+            @if (paiements.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Montant</th>
+                                <th>Statut</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var paiement in paiements)
+                            {
+                                <tr>
+                                    <td>@paiement.DatePaiement.ToString("dd/MM/yyyy")</td>
+                                    <td>@($"{paiement.Montant:N2} TND")</td>
+                                    <td><span class="@BadgePaiement(paiement.Statut)">@paiement.Statut</span></td>
+                                    <td>@(string.IsNullOrWhiteSpace(paiement.Description) ? "-" : paiement.Description)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-cash-coin"></i>
+                    <p>Aucun paiement enregistré.</p>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade" id="ressources" role="tabpanel" aria-labelledby="ressources-tab" tabindex="0">
+            @if (ressources.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Ressource</th>
+                                <th>Statut</th>
+                                <th>Date prêt</th>
+                                <th>Retour prévu</th>
+                                <th>Retour réel</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ressource in ressources)
+                            {
+                                var enRetard = !ressource.Disponible && ressource.DateRetourPrevue.HasValue && ressource.DateRetourPrevue.Value.Date < DateTime.Today;
+                                <tr>
+                                    <td class="fw-semibold">@ressource.Nom</td>
+                                    <td>
+                                        @if (ressource.Disponible)
+                                        {
+                                            <span class="badge bg-success-subtle text-success">Disponible</span>
+                                        }
+                                        else if (enRetard)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger">En retard</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning">Empruntée</span>
+                                        }
+                                    </td>
+                                    <td>@(ressource.DatePret.HasValue ? ressource.DatePret.Value.ToString("dd/MM/yyyy") : "-")</td>
+                                    <td>@(ressource.DateRetourPrevue.HasValue ? ressource.DateRetourPrevue.Value.ToString("dd/MM/yyyy") : "-")</td>
+                                    <td>@(ressource.DateRetourReelle.HasValue ? ressource.DateRetourReelle.Value.ToString("dd/MM/yyyy") : "-")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-box-seam"></i>
+                    <p>Aucune ressource associée.</p>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade" id="clubs" role="tabpanel" aria-labelledby="clubs-tab" tabindex="0">
+            <div class="d-flex justify-content-end mb-3">
+                <a asp-action="AssignerClub" asp-route-id="@Model.MembreId" class="btn btn-outline-secondary">
+                    <i class="bi bi-building"></i>
+                    Gérer les clubs
+                </a>
+            </div>
+
+            @if (membreClubs.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Club</th>
+                                <th>Date adhésion</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var membreClub in membreClubs)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="badge" style="background-color: @membreClub.Club.Couleur; color: #fff;">
+                                            @membreClub.Club.Nom
+                                        </span>
+                                    </td>
+                                    <td>@membreClub.DateAdhesion.ToString("dd/MM/yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bi bi-building"></i>
+                    <p>Aucun club assigné.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

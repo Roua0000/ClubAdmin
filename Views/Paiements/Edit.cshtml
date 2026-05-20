@@ -1,0 +1,80 @@
+@model Paiement
+
+@{
+    ViewData["Title"] = "Modifier un paiement";
+}
+
+<section class="page-header">
+    <div>
+        <p class="page-kicker">Paiements</p>
+        <h2>Modifier le paiement</h2>
+        <p class="page-description">Corrigez le montant, le statut ou le membre associé.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i>
+            Retour
+        </a>
+    </div>
+</section>
+
+<div class="panel form-panel">
+    <form asp-action="Edit" asp-route-id="@Model.PaiementId" method="post" novalidate>
+        <input type="hidden" asp-for="PaiementId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="MembreId" class="form-label"></label>
+                <select asp-for="MembreId" asp-items="ViewBag.Membres" class="form-select">
+                    <option value="">Sélectionner un membre</option>
+                </select>
+                <span asp-validation-for="MembreId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ClubId" class="form-label"></label>
+                <select asp-for="ClubId" asp-items="ViewBag.Clubs" class="form-select">
+                    <option value="">Aucun club</option>
+                </select>
+                <span asp-validation-for="ClubId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Montant" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="Montant" class="form-control" type="number" min="0" step="0.01" />
+                    <span class="input-group-text">TND</span>
+                </div>
+                <span asp-validation-for="Montant" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DatePaiement" class="form-label"></label>
+                <input asp-for="DatePaiement" class="form-control" type="date" />
+                <span asp-validation-for="DatePaiement" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Statut" class="form-label"></label>
+                <select asp-for="Statut" asp-items="Html.GetEnumSelectList<StatutPaiement>()" class="form-select"></select>
+                <span asp-validation-for="Statut" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i>
+                Enregistrer
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
